@@ -33,8 +33,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub-hosted ubuntu runners already include Android SDK packages.
+      # Avoid installing the retired SDK Manager "tools" package.
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME/platforms/android-35"
       - name: Run unit tests
         working-directory: network-mapper-android
         run: gradle --no-daemon :app:testDebugUnitTest
