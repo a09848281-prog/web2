@@ -1,0 +1,54 @@
+name: Network Mapper Android Build
+
+on:
+  push:
+    branches:
+      - feature/network-mapper-android-v0-1
+    paths:
+      - "network-mapper-android/**"
+      - ".github/workflows/network-mapper-android.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "network-mapper-android/**"
+      - ".github/workflows/network-mapper-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      # GitHub-hosted ubuntu runners already include Android SDK packages.
+      # Avoid installing the retired SDK Manager "tools" package.
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME/platforms/android-35"
+      - name: Run unit tests
+        working-directory: network-mapper-android
+        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Build debug APK
+        working-directory: network-mapper-android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Upload Network Mapper APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-mapper-android-debug-apk
+          path: network-mapper-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
